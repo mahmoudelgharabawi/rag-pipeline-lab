@@ -3,57 +3,435 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>RAG chat</title>
+  <title>Library assistant</title>
   <style>
-    :root { color-scheme: light; }
-    body { margin: 0; font-family: Georgia, "Times New Roman", serif; background: #f4f1ea; color: #1c1a17; }
-    main { max-width: 760px; margin: 0 auto; min-height: 100vh; display: flex; flex-direction: column; padding: 24px 16px 16px; }
-    h1 { font-size: 1.4rem; margin: 0 0 4px; }
-    p.note { margin: 0 0 16px; color: #5c564c; font-size: 0.95rem; }
-    .log { flex: 1; display: flex; flex-direction: column; gap: 12px; }
-    .msg { padding: 12px 14px; border-radius: 12px; white-space: pre-wrap; line-height: 1.45; }
-    .user { background: #1c1a17; color: #f4f1ea; align-self: flex-end; max-width: 85%; }
-    .assistant { background: #fff; border: 1px solid #e2d9cc; align-self: flex-start; max-width: 85%; }
-    .error { background: #fff4f0; border: 1px solid #e7b2a4; padding: 12px 14px; border-radius: 12px; }
-    .meta { color: #5c564c; font-size: 0.85rem; }
-    form { display: flex; gap: 8px; margin-top: 16px; }
-    textarea { flex: 1; min-height: 64px; resize: vertical; padding: 10px; border: 1px solid #cfc4b4; border-radius: 10px; font: inherit; }
-    button { font: inherit; border: 0; border-radius: 10px; padding: 10px 14px; background: #1c1a17; color: #f4f1ea; cursor: pointer; }
-    button.secondary { background: transparent; color: #1c1a17; border: 1px solid #cfc4b4; }
-    .actions { display: flex; flex-direction: column; gap: 8px; }
+    :root {
+      color-scheme: light;
+      --ink: #1c2430;
+      --muted: #5c6775;
+      --line: #e3ddd3;
+      --paper: #f5f2eb;
+      --card: #fffcf8;
+      --teal: #0e6b66;
+      --teal-dark: #0a534f;
+      --user: #123c4a;
+      --danger-bg: #fdeeee;
+      --danger-ink: #8a2e2e;
+      --danger-line: #f0c4c4;
+      --ok-bg: #e8f6ef;
+      --ok-ink: #1d5c3a;
+      --ok-line: #b7dfc8;
+      --shadow: 0 18px 40px rgba(28, 36, 48, 0.06);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at top left, #efe7d6 0, transparent 32rem),
+        var(--paper);
+      font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+      line-height: 1.5;
+    }
+    .shell { max-width: 1080px; margin: 0 auto; padding: 28px 20px 36px; }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      margin-bottom: 22px;
+    }
+    .brand { display: flex; gap: 14px; align-items: center; }
+    .mark {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+      background: var(--teal);
+      color: white;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+    h1 { margin: 0; font-size: 1.55rem; letter-spacing: -0.02em; }
+    .lede { margin: 2px 0 0; color: var(--muted); }
+    .workspace { display: grid; grid-template-columns: 320px 1fr; gap: 18px; align-items: start; }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      box-shadow: var(--shadow);
+    }
+    .library { padding: 22px; }
+    .library h2, .thread h2 { margin: 0 0 8px; font-size: 1.05rem; }
+    .library p, .hint { margin: 0; color: var(--muted); }
+    .rules { margin: 16px 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+    .rules li {
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: #f7f4ee;
+      color: var(--ink);
+      font-size: 0.92rem;
+    }
+    .upload { display: grid; gap: 10px; margin-top: 8px; }
+    input[type="file"] {
+      width: 100%;
+      padding: 10px;
+      border: 1px dashed #c9bfb1;
+      border-radius: 12px;
+      background: #fbf9f5;
+      color: var(--muted);
+    }
+    button, .ghost {
+      font: inherit;
+      border-radius: 12px;
+      padding: 11px 14px;
+      cursor: pointer;
+    }
+    button {
+      border: 0;
+      background: var(--teal);
+      color: white;
+      font-weight: 650;
+    }
+    button:hover { background: var(--teal-dark); }
+    button:disabled { background: #c5beb4; color: #fff; cursor: not-allowed; }
+    textarea:disabled { color: var(--muted); cursor: not-allowed; }
+    .ghost {
+      border: 1px solid var(--line);
+      background: transparent;
+      color: var(--ink);
+      text-decoration: none;
+    }
+    .ghost:hover { background: #f7f4ee; }
+    .thread { display: flex; flex-direction: column; min-height: 680px; }
+    .thread-head { padding: 22px 22px 0; }
+    .alerts { display: grid; gap: 10px; padding: 16px 22px 0; }
+    .banner { padding: 12px 14px; border-radius: 12px; }
+    .error { background: var(--danger-bg); color: var(--danger-ink); border: 1px solid var(--danger-line); }
+    .notice { background: var(--ok-bg); color: var(--ok-ink); border: 1px solid var(--ok-line); }
+    .log {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      padding: 18px 22px;
+      max-height: 560px;
+      overflow-y: auto;
+    }
+    .empty {
+      margin: auto;
+      max-width: 420px;
+      text-align: center;
+      color: var(--muted);
+    }
+    .empty strong { display: block; color: var(--ink); font-size: 1.05rem; margin-bottom: 6px; }
+    .bubble { max-width: min(78%, 560px); display: grid; gap: 4px; }
+    .bubble.user { align-self: flex-end; }
+    .bubble.assistant { align-self: flex-start; }
+    .who { font-size: 0.75rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+    .bubble.user .who { text-align: right; }
+    .text {
+      margin: 0;
+      padding: 12px 14px;
+      border-radius: 16px;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+    .user .text { background: var(--user); color: #f4f7f8; border-bottom-right-radius: 6px; }
+    .assistant .text { background: #f7f4ee; border: 1px solid var(--line); border-bottom-left-radius: 6px; }
+    .thinking .text { display: flex; align-items: center; min-height: 46px; }
+    .dots { display: inline-flex; gap: 6px; }
+    .dots i {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--teal);
+      animation: blink 1.1s infinite ease-in-out;
+    }
+    .dots i:nth-child(2) { animation-delay: 0.15s; }
+    .dots i:nth-child(3) { animation-delay: 0.3s; }
+    @keyframes blink {
+      0%, 80%, 100% { opacity: 0.25; transform: translateY(0); }
+      40% { opacity: 1; transform: translateY(-2px); }
+    }
+    .context { padding: 0 22px 8px; color: var(--muted); font-size: 0.88rem; }
+    .context span { color: var(--ink); }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .chip { padding: 4px 8px; border-radius: 999px; background: #eef6f5; color: var(--teal-dark); font-size: 0.82rem; }
+    .composer {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      padding: 16px;
+      margin: 8px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: #fff;
+    }
+    textarea {
+      width: 100%;
+      min-height: 72px;
+      resize: vertical;
+      border: 0;
+      padding: 8px;
+      font: inherit;
+      color: var(--ink);
+      background: transparent;
+    }
+    textarea:focus { outline: none; }
+    .composer:focus-within { border-color: #9ec9c5; box-shadow: 0 0 0 3px rgba(14, 107, 102, 0.12); }
+    button:focus-visible, .ghost:focus-visible, input:focus-visible {
+      outline: 3px solid rgba(14, 107, 102, 0.35);
+      outline-offset: 2px;
+    }
+    .loader {
+      position: fixed;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      background: rgba(28, 36, 48, 0.35);
+      z-index: 20;
+    }
+    .loader[hidden] { display: none; }
+    .loader-card {
+      width: min(420px, calc(100% - 32px));
+      padding: 22px;
+      border-radius: 18px;
+      background: var(--card);
+      text-align: center;
+      box-shadow: var(--shadow);
+    }
+    .spinner {
+      width: 36px;
+      height: 36px;
+      margin: 0 auto 12px;
+      border: 3px solid #e3ddd3;
+      border-top-color: var(--teal);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @media (max-width: 800px) {
+      header { align-items: stretch; flex-direction: column; }
+      .workspace { grid-template-columns: 1fr; }
+      .thread { min-height: 70vh; }
+      .bubble { max-width: 100%; }
+      .composer { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body>
-  <main>
-    <h1>RAG chat</h1>
-    <p class="note">Follow-up questions use this conversation before the documents are searched.</p>
-    {% if error %}
-      <div class="error">{{ error }}</div>
-    {% endif %}
-    <section class="log">
-      {% for message in history %}
-        <div class="msg {{ message.role }}">{{ message.content }}</div>
-      {% else %}
-        <p class="note">Ask something about the indexed documents.</p>
-      {% endfor %}
-    </section>
-    {% if standalone_question %}
-      <p class="meta">Search question: {{ standalone_question }}</p>
-    {% endif %}
-    {% if sources %}
-      <p class="meta">Sources: {{ sources | join(", ") }}</p>
-    {% endif %}
-    <form method="post" action="{{ url_for('send') }}">
-      <input type="hidden" name="session_id" value="{{ session_id }}">
-      <input type="hidden" name="history" value="{{ history | tojson | e }}">
-      <textarea name="message" placeholder="Ask a question" required></textarea>
-      <div class="actions">
-        <button type="submit">Send</button>
+  <div class="shell">
+    <header>
+      <div class="brand">
+        <div class="mark" aria-hidden="true">LA</div>
+        <div>
+          <h1>Library assistant</h1>
+          <p class="lede">Ask questions about the documents you add. Answers stay tied to that text.</p>
+        </div>
       </div>
-    </form>
-    <form method="post" action="{{ url_for('reset') }}">
-      <button class="secondary" type="submit">New chat</button>
-    </form>
-  </main>
+      <form method="post" action="{{ url_for('reset') }}">
+        <button class="ghost" type="submit">Start a new conversation</button>
+      </form>
+    </header>
+
+    <div class="workspace">
+      <aside class="panel library">
+        <h2>Add a document</h2>
+        <p>Add a PDF or a plain text file. We read the words and prepare them for search. Pictures, charts, and scanned pages without selectable text are left out.</p>
+        <ul class="rules">
+          <li>PDF or .txt files</li>
+          <li>5 MB maximum</li>
+          <li>PDFs: 30 pages maximum</li>
+        </ul>
+        <form class="upload" method="post" action="{{ url_for('upload') }}" enctype="multipart/form-data">
+          <input type="file" name="document" accept=".pdf,.txt,application/pdf,text/plain" aria-label="Choose a PDF or text file" required>
+          <button type="submit">Add to library</button>
+        </form>
+      </aside>
+
+      <section class="panel thread">
+        <div class="thread-head">
+          <h2>Conversation</h2>
+          <p class="hint">Follow-up questions keep this chat in mind, so you can ask “When?” after a name or a company.</p>
+        </div>
+
+        {% if error or notice %}
+          <div class="alerts">
+            {% if error %}<div class="banner error" role="alert">{{ error }}</div>{% endif %}
+            {% if notice %}<div class="banner notice" role="status">{{ notice }}</div>{% endif %}
+          </div>
+        {% endif %}
+
+        <div class="log">
+          {% for message in history %}
+            <article class="bubble {{ message.role }}">
+              <div class="who">{{ "You" if message.role == "user" else "Assistant" }}</div>
+              <p class="text">{{ message.content }}</p>
+            </article>
+          {% else %}
+            <div class="empty">
+              <strong>The conversation is empty.</strong>
+              Add a PDF or a text file, then ask a specific question about it. A good first question names the topic you care about.
+            </div>
+          {% endfor %}
+        </div>
+
+        {% if standalone_question or sources %}
+          <div class="context">
+            {% if standalone_question %}
+              <div>Searched for <span>{{ standalone_question }}</span></div>
+            {% endif %}
+            {% if sources %}
+              <div class="chips">
+                {% for source in sources %}
+                  <span class="chip">{{ source }}</span>
+                {% endfor %}
+              </div>
+            {% endif %}
+          </div>
+        {% endif %}
+
+        <form class="composer" method="post" action="{{ url_for('send') }}">
+          <input type="hidden" name="session_id" value="{{ session_id }}">
+          <input type="hidden" name="history" value="{{ history | tojson | e }}">
+          <label class="visually-hidden" for="message" style="position:absolute;left:-9999px;">Your question</label>
+          <textarea id="message" name="message" placeholder="{% if can_ask %}Ask about a person, date, product, or passage in your files{% else %}Add a PDF or text file before asking a question{% endif %}" {% if not can_ask %}disabled{% endif %} {% if can_ask %}required{% endif %}></textarea>
+          <button type="submit" {% if not can_ask %}disabled{% endif %}>Send</button>
+        </form>
+      </section>
+    </div>
+  </div>
+  <div id="loader" class="loader" hidden>
+    <div class="loader-card">
+      <div class="spinner" aria-hidden="true"></div>
+      <p id="loader-text">Working on your request. This can take a moment.</p>
+    </div>
+  </div>
+  <script>
+    function showLoader(message) {
+      document.getElementById("loader-text").textContent = message;
+      document.getElementById("loader").hidden = false;
+    }
+    document.querySelector(".upload").addEventListener("submit", function () {
+      showLoader("Reading the file and adding it to the library. This can take a moment.");
+    });
+
+    const composer = document.querySelector(".composer");
+    const log = document.querySelector(".log");
+    const historyInput = composer.querySelector('input[name="history"]');
+    const textarea = document.getElementById("message");
+
+    function removeEmpty() {
+      const empty = log.querySelector(".empty");
+      if (empty) empty.remove();
+    }
+
+    function addBubble(role, text) {
+      removeEmpty();
+      const article = document.createElement("article");
+      article.className = "bubble " + role;
+      const who = document.createElement("div");
+      who.className = "who";
+      who.textContent = role === "user" ? "You" : "Assistant";
+      const body = document.createElement("p");
+      body.className = "text";
+      body.textContent = text;
+      article.append(who, body);
+      log.appendChild(article);
+      article.scrollIntoView({ block: "end" });
+      return article;
+    }
+
+    function showBanner(message) {
+      let alerts = document.querySelector(".alerts");
+      if (!alerts) {
+        alerts = document.createElement("div");
+        alerts.className = "alerts";
+        document.querySelector(".thread-head").after(alerts);
+      }
+      alerts.innerHTML = "";
+      const banner = document.createElement("div");
+      banner.className = "banner error";
+      banner.setAttribute("role", "alert");
+      banner.textContent = message;
+      alerts.appendChild(banner);
+    }
+
+    function updateContext(question, sources) {
+      let context = document.querySelector(".context");
+      if (!question && (!sources || !sources.length)) {
+        if (context) context.remove();
+        return;
+      }
+      if (!context) {
+        context = document.createElement("div");
+        context.className = "context";
+        composer.before(context);
+      }
+      context.innerHTML = "";
+      if (question) {
+        const line = document.createElement("div");
+        line.append("Searched for ");
+        const span = document.createElement("span");
+        span.textContent = question;
+        line.appendChild(span);
+        context.appendChild(line);
+      }
+      if (sources && sources.length) {
+        const chips = document.createElement("div");
+        chips.className = "chips";
+        sources.forEach(function (source) {
+          const chip = document.createElement("span");
+          chip.className = "chip";
+          chip.textContent = source;
+          chips.appendChild(chip);
+        });
+        context.appendChild(chips);
+      }
+    }
+
+    composer.addEventListener("submit", async function (event) {
+      event.preventDefault();
+      const text = textarea.value.trim();
+      if (!text || textarea.disabled) return;
+
+      addBubble("user", text);
+      const thinking = addBubble("assistant", "");
+      thinking.classList.add("thinking");
+      thinking.querySelector(".text").innerHTML = '<span class="dots" aria-label="Thinking"><i></i><i></i><i></i></span>';
+      textarea.value = "";
+
+      const button = composer.querySelector('button[type="submit"]');
+      button.disabled = true;
+      const body = new FormData(composer);
+      body.set("message", text);
+
+      try {
+        const response = await fetch(composer.action, {
+          method: "POST",
+          body: body,
+          headers: { "Accept": "application/json" },
+        });
+        const data = await response.json();
+        thinking.remove();
+        if (!response.ok || data.error) {
+          showBanner(data.error || "The assistant could not answer that question.");
+          return;
+        }
+        addBubble("assistant", data.answer || "");
+        historyInput.value = JSON.stringify(data.history || []);
+        updateContext(data.standalone_question, data.sources);
+      } catch (err) {
+        thinking.remove();
+        showBanner("The assistant service is not running. Start it, then try again.");
+      } finally {
+        button.disabled = false;
+        textarea.focus();
+      }
+    });
+  </script>
 </body>
 </html>

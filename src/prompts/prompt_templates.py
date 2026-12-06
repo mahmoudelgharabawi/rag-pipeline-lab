@@ -10,9 +10,9 @@ Now rewrite this original into {n} different search queries. Output only the que
 Original: {query}
 """
 
-HISTORY_AWARE_PROMPT = """Rewrite the follow-up question as one standalone question.
-Use the chat history to replace words like "it", "they", "he", and "that".
-Return only the standalone question.
+HISTORY_AWARE_PROMPT = """Rewrite the follow-up as one standalone question.
+Replace words like "it", "they", "he", "that", and "a number" using the chat history.
+Return only the question. Do not include User: or Assistant:.
 
 Chat history:
 {history}
@@ -20,13 +20,14 @@ Chat history:
 Follow-up question: {question}
 """
 
-ANSWER_PROMPT = """Chat history:
-{history}
+ANSWER_PROMPT = """Repeat the one evidence line that answers the question.
+Keep the names, dates, and numbers from that line.
+Do not write a numbered list. Do not repeat the question.
 
 Question: {query}
 
-Documents:
+Evidence:
 {documents}
 
-Answer the question using only these documents. Use the chat history to understand follow-up questions. If the documents do not contain the answer, say you do not know."""
+Answer:"""
 

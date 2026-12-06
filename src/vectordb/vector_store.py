@@ -31,6 +31,20 @@ class VectorStore:
         self.db = vector_store
         return vector_store
 
+    def add(self, chunks):
+        """Add chunks, replacing any earlier chunks from the same source file."""
+        store = self.load()
+        sources = {chunk.metadata.get("source") for chunk in chunks}
+        for source in sources:
+            if not source:
+                continue
+            found = store.get(where={"source": source})
+            ids = found.get("ids") or []
+            if ids:
+                store.delete(ids=ids)
+        store.add_documents(chunks)
+        return store
+
     def load(self):
         """Open the persisted Chroma collection."""
         if getattr(self, "db", None) is not None:

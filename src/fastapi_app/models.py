@@ -35,3 +35,10 @@ class SessionResponse(BaseModel):
 class HealthResponse(BaseModel):
     status: str
     vector_store: bool
+
+
+class DocumentUploadResponse(BaseModel):
+    filename: str
+    chunks: int
+    characters: int
+    skipped_pages: int
